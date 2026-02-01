@@ -1,0 +1,160 @@
+"use client";
+
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChevronRight } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
+
+export function LiveFeed() {
+  const activities = useQuery(api.activities.list, { limit: 50 }) ?? [];
+  const agents = useQuery(api.agents.list) ?? [];
+  const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
+
+  const taskActivities = activities.filter(
+    (a) => a.type === "task_created" || a.type === "task_assigned" || a.type === "status_changed"
+  );
+  const commentActivities = activities.filter((a) => a.type === "message_sent");
+  const docActivities = activities.filter((a) => a.type === "document_created");
+
+  const filteredActivities = selectedAgent
+    ? activities.filter((a) => a.agentId === selectedAgent)
+    : activities;
+
+  return (
+    <div className="w-80 border-l flex flex-col bg-muted/30">
+      <div className="p-4 border-b">
+        <div className="flex items-center gap-2">
+          <div className="h-2 w-2 rounded-full bg-green-500" />
+          <span className="font-semibold text-sm uppercase tracking-wider">Live Feed</span>
+        </div>
+      </div>
+
+      <Tabs defaultValue="all" className="flex-1 flex flex-col">
+        <TabsList className="mx-4 mt-2 grid grid-cols-4">
+          <TabsTrigger value="all" className="text-xs">
+            All
+          </TabsTrigger>
+          <TabsTrigger value="tasks" className="text-xs">
+            Tasks
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1">
+              {taskActivities.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="comments" className="text-xs">
+            Comments
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1">
+              {commentActivities.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="docs" className="text-xs">
+            Docs
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="px-4 py-2 flex flex-wrap gap-1">
+          <Badge
+            variant={selectedAgent === null ? "default" : "outline"}
+            className="cursor-pointer text-xs"
+            onClick={() => setSelectedAgent(null)}
+          >
+            All Agents
+          </Badge>
+          {agents.map((agent) => (
+            <Badge
+              key={agent._id}
+              variant={selectedAgent === agent._id ? "default" : "outline"}
+              className="cursor-pointer text-xs"
+              onClick={() => setSelectedAgent(selectedAgent === agent._id ? null : agent._id)}
+            >
+              {agent.name}
+            </Badge>
+          ))}
+        </div>
+
+        <ScrollArea className="flex-1">
+          <TabsContent value="all" className="mt-0 px-4">
+            <ActivityList activities={filteredActivities} agents={agents} />
+          </TabsContent>
+          <TabsContent value="tasks" className="mt-0 px-4">
+            <ActivityList
+              activities={taskActivities.filter(
+                (a) => !selectedAgent || a.agentId === selectedAgent
+              )}
+              agents={agents}
+            />
+          </TabsContent>
+          <TabsContent value="comments" className="mt-0 px-4">
+            <ActivityList
+              activities={commentActivities.filter(
+                (a) => !selectedAgent || a.agentId === selectedAgent
+              )}
+              agents={agents}
+            />
+          </TabsContent>
+          <TabsContent value="docs" className="mt-0 px-4">
+            <ActivityList
+              activities={docActivities.filter(
+                (a) => !selectedAgent || a.agentId === selectedAgent
+              )}
+              agents={agents}
+            />
+          </TabsContent>
+        </ScrollArea>
+      </Tabs>
+    </div>
+  );
+}
+
+function ActivityList({
+  activities,
+  agents,
+}: {
+  activities: any[];
+  agents: any[];
+}) {
+  if (activities.length === 0) {
+    return (
+      <div className="py-8 text-center text-sm text-muted-foreground">
+        No activities yet
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1 py-2">
+      {activities.map((activity) => {
+        const agent = activity.agentId
+          ? agents.find((a) => a._id === activity.agentId)
+          : null;
+
+        return (
+          <div
+            key={activity._id}
+            className="p-2 rounded hover:bg-muted/50 cursor-pointer group transition-colors"
+          >
+            <div className="flex items-start gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-green-500 mt-2 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm line-clamp-2">
+                  {agent && (
+                    <span className="font-medium text-foreground">{agent.name}</span>
+                  )}{" "}
+                  <span className="text-muted-foreground">{activity.message}</span>
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {formatDistanceToNow(activity._creationTime, { addSuffix: true })}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-50 transition-opacity shrink-0" />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
