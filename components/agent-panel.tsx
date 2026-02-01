@@ -19,36 +19,44 @@ const levelLabels = {
   intern: "INT",
 };
 
-export function AgentPanel() {
+export function AgentPanel({ mobile = false }: { mobile?: boolean }) {
   const agents = useQuery(api.agents.list) ?? [];
 
   return (
-    <div className="w-64 border-r flex flex-col bg-muted/30">
-      <div className="p-4 border-b flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-foreground" />
-          <span className="font-semibold text-sm uppercase tracking-wider">Agents</span>
+    <div className={cn(
+      "flex flex-col bg-muted/30",
+      mobile ? "flex-1" : "w-64 border-r"
+    )}>
+      {!mobile && (
+        <div className="p-4 border-b flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-foreground" />
+            <span className="font-semibold text-sm uppercase tracking-wider">Agents</span>
+          </div>
+          <Badge variant="secondary" className="font-mono">
+            {agents.length}
+          </Badge>
         </div>
-        <Badge variant="secondary" className="font-mono">
-          {agents.length}
-        </Badge>
-      </div>
+      )}
       <ScrollArea className="flex-1">
-        <div className="p-2 space-y-1">
+        <div className={cn("space-y-1", mobile ? "p-3" : "p-2")}>
           {agents.map((agent) => (
             <div
               key={agent._id}
-              className="p-3 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+              className={cn(
+                "rounded-lg hover:bg-muted/50 cursor-pointer transition-colors",
+                mobile ? "p-4 bg-card border" : "p-3"
+              )}
             >
               <div className="flex items-start gap-3">
-                <Avatar className="h-10 w-10">
+                <Avatar className={cn(mobile ? "h-12 w-12" : "h-10 w-10")}>
                   <AvatarFallback className="bg-muted text-muted-foreground">
                     {agent.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium truncate">{agent.name}</span>
+                    <span className={cn("font-medium truncate", mobile && "text-base")}>{agent.name}</span>
                     {agent.level && (
                       <Badge
                         variant="outline"
@@ -58,7 +66,7 @@ export function AgentPanel() {
                       </Badge>
                     )}
                   </div>
-                  <div className="text-sm text-muted-foreground truncate">{agent.role}</div>
+                  <div className={cn("text-muted-foreground truncate", mobile ? "text-sm" : "text-sm")}>{agent.role}</div>
                   <div className="flex items-center gap-1.5 mt-1">
                     <div
                       className={cn(

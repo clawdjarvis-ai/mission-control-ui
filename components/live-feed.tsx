@@ -10,7 +10,7 @@ import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-export function LiveFeed() {
+export function LiveFeed({ mobile = false }: { mobile?: boolean }) {
   const activities = useQuery(api.activities.list, { limit: 50 }) ?? [];
   const agents = useQuery(api.agents.list) ?? [];
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
@@ -26,37 +26,42 @@ export function LiveFeed() {
     : activities;
 
   return (
-    <div className="w-80 border-l flex flex-col bg-muted/30">
-      <div className="p-4 border-b">
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-green-500" />
-          <span className="font-semibold text-sm uppercase tracking-wider">Live Feed</span>
+    <div className={cn(
+      "flex flex-col bg-muted/30",
+      mobile ? "flex-1" : "w-80 border-l"
+    )}>
+      {!mobile && (
+        <div className="p-4 border-b">
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-green-500" />
+            <span className="font-semibold text-sm uppercase tracking-wider">Live Feed</span>
+          </div>
         </div>
-      </div>
+      )}
 
       <Tabs defaultValue="all" className="flex-1 flex flex-col">
-        <TabsList className="mx-4 mt-2 grid grid-cols-4">
+        <TabsList className={cn(
+          "grid grid-cols-4",
+          mobile ? "mx-3 mt-3" : "mx-4 mt-2"
+        )}>
           <TabsTrigger value="all" className="text-xs">
             All
           </TabsTrigger>
           <TabsTrigger value="tasks" className="text-xs">
             Tasks
-            <Badge variant="secondary" className="ml-1 text-[10px] px-1">
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1 hidden sm:inline-flex">
               {taskActivities.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="comments" className="text-xs">
             Comments
-            <Badge variant="secondary" className="ml-1 text-[10px] px-1">
-              {commentActivities.length}
-            </Badge>
           </TabsTrigger>
           <TabsTrigger value="docs" className="text-xs">
             Docs
           </TabsTrigger>
         </TabsList>
 
-        <div className="px-4 py-2 flex flex-wrap gap-1">
+        <div className={cn("flex flex-wrap gap-1", mobile ? "px-3 py-2" : "px-4 py-2")}>
           <Badge
             variant={selectedAgent === null ? "default" : "outline"}
             className="cursor-pointer text-xs"
@@ -77,31 +82,34 @@ export function LiveFeed() {
         </div>
 
         <ScrollArea className="flex-1">
-          <TabsContent value="all" className="mt-0 px-4">
-            <ActivityList activities={filteredActivities} agents={agents} />
+          <TabsContent value="all" className={cn("mt-0", mobile ? "px-3" : "px-4")}>
+            <ActivityList activities={filteredActivities} agents={agents} mobile={mobile} />
           </TabsContent>
-          <TabsContent value="tasks" className="mt-0 px-4">
+          <TabsContent value="tasks" className={cn("mt-0", mobile ? "px-3" : "px-4")}>
             <ActivityList
               activities={taskActivities.filter(
                 (a) => !selectedAgent || a.agentId === selectedAgent
               )}
               agents={agents}
+              mobile={mobile}
             />
           </TabsContent>
-          <TabsContent value="comments" className="mt-0 px-4">
+          <TabsContent value="comments" className={cn("mt-0", mobile ? "px-3" : "px-4")}>
             <ActivityList
               activities={commentActivities.filter(
                 (a) => !selectedAgent || a.agentId === selectedAgent
               )}
               agents={agents}
+              mobile={mobile}
             />
           </TabsContent>
-          <TabsContent value="docs" className="mt-0 px-4">
+          <TabsContent value="docs" className={cn("mt-0", mobile ? "px-3" : "px-4")}>
             <ActivityList
               activities={docActivities.filter(
                 (a) => !selectedAgent || a.agentId === selectedAgent
               )}
               agents={agents}
+              mobile={mobile}
             />
           </TabsContent>
         </ScrollArea>
@@ -113,9 +121,11 @@ export function LiveFeed() {
 function ActivityList({
   activities,
   agents,
+  mobile = false,
 }: {
   activities: any[];
   agents: any[];
+  mobile?: boolean;
 }) {
   if (activities.length === 0) {
     return (
@@ -135,18 +145,21 @@ function ActivityList({
         return (
           <div
             key={activity._id}
-            className="p-2 rounded hover:bg-muted/50 cursor-pointer group transition-colors"
+            className={cn(
+              "rounded hover:bg-muted/50 cursor-pointer group transition-colors",
+              mobile ? "p-3 bg-card border mb-2" : "p-2"
+            )}
           >
             <div className="flex items-start gap-2">
               <div className="h-1.5 w-1.5 rounded-full bg-green-500 mt-2 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm line-clamp-2">
+                <p className={cn("line-clamp-2", mobile ? "text-sm" : "text-sm")}>
                   {agent && (
                     <span className="font-medium text-foreground">{agent.name}</span>
                   )}{" "}
                   <span className="text-muted-foreground">{activity.message}</span>
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className={cn("text-muted-foreground mt-0.5", mobile ? "text-xs" : "text-xs")}>
                   {formatDistanceToNow(activity._creationTime, { addSuffix: true })}
                 </p>
               </div>

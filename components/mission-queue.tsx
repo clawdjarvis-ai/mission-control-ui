@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, Plus, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Doc, Id } from "@/convex/_generated/dataModel";
+import { Doc } from "@/convex/_generated/dataModel";
 import { formatDistanceToNow } from "date-fns";
 
 const columns = [
@@ -22,16 +22,19 @@ const columns = [
 
 type Status = (typeof columns)[number]["id"];
 
-function TaskCard({ task, agents }: { task: Doc<"tasks">; agents: Doc<"agents">[] }) {
+function TaskCard({ task, agents, mobile = false }: { task: Doc<"tasks">; agents: Doc<"agents">[]; mobile?: boolean }) {
   const assignees = task.assigneeIds
     .map((id) => agents.find((a) => a._id === id))
     .filter(Boolean);
 
   return (
-    <Card className="p-3 hover:shadow-md transition-shadow cursor-pointer group border-l-4 border-l-orange-500">
+    <Card className={cn(
+      "hover:shadow-md transition-shadow cursor-pointer group border-l-4 border-l-orange-500 relative",
+      mobile ? "p-4" : "p-3"
+    )}>
       <div className="space-y-2">
-        <h4 className="font-medium text-sm leading-tight line-clamp-2">{task.title}</h4>
-        <p className="text-xs text-muted-foreground line-clamp-2">{task.description}</p>
+        <h4 className={cn("font-medium leading-tight line-clamp-2", mobile ? "text-base" : "text-sm")}>{task.title}</h4>
+        <p className={cn("text-muted-foreground line-clamp-2", mobile ? "text-sm" : "text-xs")}>{task.description}</p>
 
         {assignees.length > 0 && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -72,35 +75,38 @@ function Column({
   label,
   tasks,
   agents,
+  mobile = false,
 }: {
   status: Status;
   label: string;
   tasks: Doc<"tasks">[];
   agents: Doc<"agents">[];
+  mobile?: boolean;
 }) {
   const columnTasks = tasks.filter((t) => t.status === status);
 
   return (
-    <div className="flex-1 min-w-[240px] max-w-[300px] flex flex-col">
-      <div className="p-3 flex items-center gap-2">
+    <div className={cn(
+      "flex flex-col",
+      mobile ? "min-w-[280px]" : "flex-1 min-w-[240px] max-w-[300px]"
+    )}>
+      <div className="p-3 flex items-center gap-2 sticky top-0 bg-background z-10">
         <Square className="h-3 w-3 text-muted-foreground" />
         <span className="font-medium text-sm uppercase tracking-wider">{label}</span>
         <Badge variant="secondary" className="ml-auto font-mono text-xs">
           {columnTasks.length}
         </Badge>
       </div>
-      <ScrollArea className="flex-1 px-2">
-        <div className="space-y-2 pb-4">
-          {columnTasks.map((task) => (
-            <TaskCard key={task._id} task={task} agents={agents} />
-          ))}
-        </div>
-      </ScrollArea>
+      <div className={cn("space-y-2 pb-4", mobile ? "px-2" : "px-2")}>
+        {columnTasks.map((task) => (
+          <TaskCard key={task._id} task={task} agents={agents} mobile={mobile} />
+        ))}
+      </div>
     </div>
   );
 }
 
-export function MissionQueue() {
+export function MissionQueue({ mobile = false }: { mobile?: boolean }) {
   const tasks = useQuery(api.tasks.list, {}) ?? [];
   const agents = useQuery(api.agents.list) ?? [];
 
@@ -108,32 +114,41 @@ export function MissionQueue() {
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      <div className="p-4 border-b flex items-center justify-between">
+      <div className={cn(
+        "border-b flex items-center justify-between",
+        mobile ? "p-3" : "p-4"
+      )}>
         <div className="flex items-center gap-2">
           <div className="h-2 w-2 rounded-full bg-orange-500" />
-          <span className="font-semibold text-sm uppercase tracking-wider">Mission Queue</span>
+          <span className={cn("font-semibold uppercase tracking-wider", mobile ? "text-xs" : "text-sm")}>Mission Queue</span>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="font-mono">
+          <Badge variant="outline" className="font-mono text-xs">
             {activeTasks} active
           </Badge>
-          <Button size="sm" variant="outline">
+          <Button size="sm" variant="outline" className={cn(mobile && "h-8 text-xs")}>
             <Plus className="h-4 w-4 mr-1" />
-            Add Task
+            Add
           </Button>
         </div>
       </div>
-      <div className="flex-1 flex overflow-x-auto">
-        {columns.map((col) => (
-          <Column
-            key={col.id}
-            status={col.id}
-            label={col.label}
-            tasks={tasks}
-            agents={agents}
-          />
-        ))}
-      </div>
+      <ScrollArea className="flex-1">
+        <div className={cn(
+          "flex",
+          mobile ? "gap-3 p-3 pb-6" : "h-full"
+        )}>
+          {columns.map((col) => (
+            <Column
+              key={col.id}
+              status={col.id}
+              label={col.label}
+              tasks={tasks}
+              agents={agents}
+              mobile={mobile}
+            />
+          ))}
+        </div>
+      </ScrollArea>
     </div>
   );
 }
